@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataExplorer - Sistema de Monitoreo en Infraestructura Virtualizada</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-blue: #2563eb;
+            --secondary-blue: #3b82f6;
+            --light-blue: #60a5fa;
+            --dark-blue: #1e40af;
+            --accent-cyan: #06b6d4;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Gradient Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(37, 99, 235, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-cyan));
+            padding: 3rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 40px rgba(37, 99, 235, 0.3);
+            text-align: center;
+        }
+
+        .header-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-subtitle {
+            font-size: 1.25rem;
+            opacity: 0.95;
+            margin-bottom: 1rem;
+        }
+
+        .header-meta {
+            font-size: 0.95rem;
+            opacity: 0.85;
+        }
+
+        /* Status Banner */
+        .status-banner {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+        }
+
+        .status-text {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .status-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Grid Sections */
+        .section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-header {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--light-blue);
+        }
+
+        .section-description {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        /* Grid Layouts */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .info-card {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 10px;
+            padding: 1.5rem;
+            border-left: 4px solid var(--primary-blue);
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            background: var(--bg-hover);
+            border-left-color: var(--accent-cyan);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(37, 99, 235, 0.2);
+        }
+
+        .info-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* VM Cards */
+        .vm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .vm-card {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(6, 182, 212, 0.1));
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .vm-card:hover {
+            border-color: var(--light-blue);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+            transform: translateY(-5px);
+        }
+
+        .vm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .vm-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--light-blue);
+        }
+
+        .vm-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .vm-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .vm-detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 6px;
+        }
+
+        .vm-detail-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .vm-detail-value {
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Services Grid */
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .service-card {
+            background: var(--bg-hover);
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .service-card:hover {
+            border-color: var(--light-blue);
+            background: rgba(37, 99, 235, 0.1);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+        }
+
+        .service-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 1rem;
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-cyan));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        .service-name {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .service-description {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+        }
+
+        .service-status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        /* Team Section */
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .team-member {
+            background: var(--bg-hover);
+            border-radius: 10px;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .team-member:hover {
+            border-color: var(--light-blue);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+        }
+
+        .member-avatar {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 1rem;
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-cyan));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .member-name {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: var(--text-primary);
+        }
+
+        .member-role {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* Metrics Bar */
+        .metrics-bar {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .metric-item {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--light-blue);
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border-color);
+        }
+
+        footer p {
+            margin: 0.5rem 0;
+            font-size: 0.95rem;
+        }
+
+        .footer-highlight {
+            color: var(--light-blue);
+            font-weight: 600;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-title {
+                font-size: 1.75rem;
+            }
+            
+            .header-subtitle {
+                font-size: 1rem;
+            }
+            
+            .status-banner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .metrics-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .section:nth-child(1) { animation-delay: 0.1s; }
+        .section:nth-child(2) { animation-delay: 0.2s; }
+        .section:nth-child(3) { animation-delay: 0.3s; }
+        .section:nth-child(4) { animation-delay: 0.4s; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1 class="header-title">Proyecto DataExplorer</h1>
+            <p class="header-subtitle">Sistema de Monitoreo en Infraestructura Virtualizada</p>
+            <p class="header-meta">Sistemas Operativos - Proyecto Final</p>
+        </header>
+
+        <!-- Status Banner -->
+        <div class="status-banner">
+            <div class="status-item">
+                <div class="status-indicator"></div>
+                <div>
+                    <span class="status-text">Estado del Sistema:</span>
+                    <span class="status-value">Operacional</span>
+                </div>
+            </div>
+            <div class="status-item">
+                <span class="status-text">VMs Activas:</span>
+                <span class="status-value">2/2</span>
+            </div>
+            <div class="status-item">
+                <span class="status-text">Servicios Monitoreados:</span>
+                <span class="status-value">6</span>
+            </div>
+            <div class="status-item">
+                <span class="status-text">Uptime:</span>
+                <span class="status-value">99.9%</span>
+            </div>
+        </div>
+
+        <!-- Project Metrics -->
+        <div class="metrics-bar">
+            <div class="metric-item">
+                <div class="metric-value">491.6</div>
+                <div class="metric-label">Requests/Segundo</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">5ms</div>
+                <div class="metric-label">Latencia Promedio</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">0%</div>
+                <div class="metric-label">Tasa de Error</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">5,000</div>
+                <div class="metric-label">Requests Procesados</div>
+            </div>
+        </div>
+
+        <!-- Project Overview -->
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">Descripción del Proyecto</h2>
+                <p class="section-description">Implementación de infraestructura virtualizada completa con sistema de monitoreo automatizado</p>
+            </div>
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="info-label">Objetivo Principal</div>
+                    <div class="info-value">Crear un entorno virtualizado con aprovisionamiento automatizado mediante Vagrant y Ansible, implementando servidor web Nginx y sistema de monitoreo con Prometheus y Grafana.</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Tecnologías Implementadas</div>
+                    <div class="info-value">Vagrant, VirtualBox, Ansible, Nginx, Prometheus, Grafana, Node Exporter, Apache JMeter</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Arquitectura</div>
+                    <div class="info-value">2 Máquinas Virtuales Ubuntu 20.04 LTS en red privada 192.168.56.0/24 con comunicación bidireccional</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Características Principales</div>
+                    <div class="info-value">Infraestructura como Código (IaC), automatización completa, monitoreo en tiempo real, dashboards interactivos, pruebas de carga validadas</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Virtual Machines -->
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">Infraestructura Virtual</h2>
+                <p class="section-description">Máquinas virtuales configuradas y monitoreadas</p>
+            </div>
+            <div class="vm-grid">
+                <div class="vm-card">
+                    <div class="vm-header">
+                        <div class="vm-name">VM 1: webserver</div>
+                        <div class="vm-status">RUNNING</div>
+                    </div>
+                    <div class="vm-details">
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Sistema Operativo</span>
+                            <span class="vm-detail-value">Ubuntu 20.04 LTS</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Dirección IP</span>
+                            <span class="vm-detail-value">192.168.56.10</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Memoria RAM</span>
+                            <span class="vm-detail-value">1024 MB</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">CPUs Virtuales</span>
+                            <span class="vm-detail-value">2 vCPUs</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Servicios</span>
+                            <span class="vm-detail-value">Nginx, Node Exporter</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Puerto Acceso</span>
+                            <span class="vm-detail-value">localhost:8080</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vm-card">
+                    <div class="vm-header">
+                        <div class="vm-name">VM 2: monitoring</div>
+                        <div class="vm-status">RUNNING</div>
+                    </div>
+                    <div class="vm-details">
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Sistema Operativo</span>
+                            <span class="vm-detail-value">Ubuntu 20.04 LTS</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Dirección IP</span>
+                            <span class="vm-detail-value">192.168.56.11</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Memoria RAM</span>
+                            <span class="vm-detail-value">2048 MB</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">CPUs Virtuales</span>
+                            <span class="vm-detail-value">2 vCPUs</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Servicios</span>
+                            <span class="vm-detail-value">Prometheus, Grafana</span>
+                        </div>
+                        <div class="vm-detail-item">
+                            <span class="vm-detail-label">Puertos Acceso</span>
+                            <span class="vm-detail-value">:9090, :3000</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Services -->
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">Servicios Desplegados</h2>
+                <p class="section-description">Herramientas implementadas en la infraestructura</p>
+            </div>
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-icon">N</div>
+                    <div class="service-name">Nginx</div>
+                    <div class="service-description">Servidor web de alto rendimiento</div>
+                    <div class="service-status-badge">Operacional</div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">P</div>
+                    <div class="service-name">Prometheus</div>
+                    <div class="service-description">Sistema de monitoreo y alertas</div>
+                    <div class="service-status-badge">Recolectando</div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">G</div>
+                    <div class="service-name">Grafana</div>
+                    <div class="service-description">Plataforma de visualización</div>
+                    <div class="service-status-badge">Activo</div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">V</div>
+                    <div class="service-name">Vagrant</div>
+                    <div class="service-description">Gestión de VMs</div>
+                    <div class="service-status-badge">Configurado</div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">A</div>
+                    <div class="service-name">Ansible</div>
+                    <div class="service-description">Automatización IaC</div>
+                    <div class="service-status-badge">Provisionado</div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">E</div>
+                    <div class="service-name">Node Exporter</div>
+                    <div class="service-description">Exportador de métricas</div>
+                    <div class="service-status-badge">Exportando</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Team Section -->
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">Equipo de Desarrollo</h2>
+                <p class="section-description">Estudiantes responsables de la implementación del proyecto</p>
+            </div>
+            <div class="team-grid">
+                <div class="team-member">
+                    <div class="member-avatar">SG</div>
+                    <div class="member-name">Santiago Gómez</div>
+                    <div class="member-role">Desarrollador</div>
+                </div>
+
+                <div class="team-member">
+                    <div class="member-avatar">NR</div>
+                    <div class="member-name">Nicolás Rojas</div>
+                    <div class="member-role">Desarrollador</div>
+                </div>
+
+                <div class="team-member">
+                    <div class="member-avatar">JS</div>
+                    <div class="member-name">Juan Fernando Salazar</div>
+                    <div class="member-role">Desarrollador</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p><span class="footer-highlight">Proyecto Final de Sistemas Operativos</span></p>
+            <p>Implementación de Infraestructura Virtualizada con Monitoreo Automatizado</p>
+            <p>Creado por Santiago Gómez, Nicolás Rojas y Juan Fernando Salazar</p>
+            <p style="margin-top: 1rem; opacity: 0.7;">Vagrant + Ansible + Nginx + Prometheus + Grafana</p>
+        </footer>
+    </div>
+</body>
+</html>

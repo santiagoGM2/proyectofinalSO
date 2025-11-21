@@ -1,0 +1,38 @@
+---
+- name: Instalar Nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: yes
+
+- name: Crear directorio para templates
+  file:
+    path: /var/www/html
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+
+- name: Copiar página personalizada desde template
+  template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Eliminar index.html por defecto de Nginx
+  file:
+    path: /var/www/html/index.nginx-debian.html
+    state: absent
+
+- name: Asegurar que Nginx está iniciado y habilitado
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
+
+- name: Reiniciar Nginx para aplicar cambios
+  systemd:
+    name: nginx
+    state: restarted

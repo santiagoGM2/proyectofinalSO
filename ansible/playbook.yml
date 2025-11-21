@@ -1,0 +1,13 @@
+---
+- name: Configurar Servidor Web
+  hosts: webserver
+  become: yes
+  roles:
+    - nginx
+
+- name: Configurar Sistema de Monitoreo
+  hosts: monitoring
+  become: yes
+  roles:
+    - prometheus
+    - grafana
